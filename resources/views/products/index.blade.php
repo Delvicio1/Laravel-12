@@ -1,74 +1,193 @@
 @extends('templates.layoutApp')
 
-@section('content')
- <!--begin::App Content Header-->
-        <div class="app-content-header">
-          <!--begin::Container-->
-          <div class="container-fluid">
-            <!--begin::Row-->
-            <div class="row">
-              <div class="col-sm-6">
-                <h1 class="mb-0 fs-3">Starter Page</h1>
-              </div>
-              <div class="col-sm-6">
-                <nav aria-label="breadcrumb">
-                  <ol class="breadcrumb float-sm-end">
-                    <li class="breadcrumb-item"><a href="#">Home</a></li>
-                    <li class="breadcrumb-item active" aria-current="page">Starter Page</li>
-                  </ol>
-                </nav>
-              </div>
-            </div>
-            <!--end::Row-->
-          </div>
-          <!--end::Container-->
-        </div>
-        <!--end::App Content Header-->
-        <!--begin::App Content-->
-        <div class="app-content">
-          <!--begin::Container-->
-          <div class="container-fluid">
-            <!--begin::Row-->
-            <div class="row">
-              <div class="col-12">
-                <!--begin::Card-->
-                <div class="card">
-                  <div class="card-header">
-                    <h3 class="card-title">Starter Card</h3>
+@push('style')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tabulator-tables@6.6.1/dist/css/tabulator_bootstrap5.min.css" crossorigin="anonymous" />
+@endpush
 
-                    <div class="card-tools">
-                      <button
-                        type="button"
-                        class="btn btn-tool"
-                        data-lte-toggle="card-collapse"
-                        aria-label="Collapse card"
-                      >
-                        <i data-lte-icon="expand" class="bi bi-plus-lg"></i>
-                        <i data-lte-icon="collapse" class="bi bi-dash-lg"></i>
-                      </button>
-                      <button
-                        type="button"
-                        class="btn btn-tool"
-                        data-lte-toggle="card-remove"
-                        aria-label="Remove card"
-                      >
-                        <i class="bi bi-x-lg"></i>
-                      </button>
-                    </div>
-                  </div>
-                  <!-- /.card-header -->
-                  <div class="card-body">Start creating your amazing application!</div>
-                  <!-- /.card-body -->
-                  <div class="card-footer">The footer of the card</div>
-                  <!-- /.card-footer -->
-                </div>
-                <!--end::Card-->
-              </div>
-              <!-- /.col -->
+@section('content')
+<div class="app-content-header">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-sm-6">
+                <h1 class="mb-0 fs-3">Data Produk</h1>
             </div>
-            <!--end::Row-->
-          </div>
-          <!--end::Container-->
+            <div class="col-sm-6">
+                <ol class="breadcrumb float-sm-end">
+                    <li class="breadcrumb-item"><a href="{{ url('/') }}">Home</a></li>
+                    <li class="breadcrumb-item">Master Data</li>
+                    <li class="breadcrumb-item active">Products</li>
+                </ol>
+            </div>
         </div>
-        <!--end::App Content-->
+    </div>
+</div>
+
+<div class="app-content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                @if(session('success'))
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        {{ session('success') }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                @endif
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 w-100">
+                            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#createProductModal">
+                                <i class="bi bi-plus-circle me-1"></i> Tambah Produk
+                            </button>
+
+                            <div class="input-group" style="width: 250px; max-width: 100%;">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" id="table-filter" class="form-control" placeholder="Cari produk...">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <div class="d-flex gap-2 mb-3 flex-wrap">
+                            <button id="export-csv" type="button" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-filetype-csv me-1"></i> Export CSV
+                            </button>
+                            <button id="export-json" type="button" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-filetype-json me-1"></i> Export JSON
+                            </button>
+                            <button id="print-table" type="button" class="btn btn-sm btn-outline-secondary">
+                                <i class="bi bi-printer me-1"></i> Print
+                            </button>
+                        </div>
+
+                        <div id="product-table"></div>
+                        <div id="table-pagination" class="d-flex flex-wrap gap-2 justify-content-end mt-2"></div>
+                    </div>
+
+                    <div class="card-footer text-muted">
+                        Product Management
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
+
+@section('modal')
+    @include('products.modal')
+@endsection
+
+@push('script')
+<script src="https://cdn.jsdelivr.net/npm/tabulator-tables@6.6.1/dist/js/tabulator.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    function deleteProduct(id) {
+        Swal.fire({
+            title: 'Yakin ingin menghapus?',
+            text: 'Data yang dihapus tidak bisa dikembalikan!',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, hapus!',
+            cancelButtonText: 'Batal'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch("{{ url('products') }}/" + id, {
+                    method: 'DELETE',
+                    headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(res => res.json())
+                .then(data => {
+                    Swal.fire({
+                        title: 'Berhasil!',
+                        text: data.message,
+                        icon: 'success',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                    table.setData();
+                })
+                .catch(() => {
+                    Swal.fire('Error', 'Gagal menghapus data!', 'error');
+                });
+            }
+        });
+    }
+
+    let table;
+    document.addEventListener('DOMContentLoaded', () => {
+        table = new Tabulator('#product-table', {
+            ajaxURL: "{{ route('products.api') }}",
+            layout: 'fitColumns',
+            filterMode: 'local',
+            pagination: true,
+            paginationMode: 'local',
+            paginationElement: document.getElementById('table-pagination'),
+            paginationSize: 10,
+            paginationSizeSelector: [10, 25, 50, 100],
+            movableColumns: true,
+            columns: [
+                { title: 'ID', field: 'id', width: 70, headerSort: true },
+                { title: 'Nama Produk', field: 'name', headerSort: true },
+                {
+                    title: 'Harga',
+                    field: 'price',
+                    formatter: cell => 'Rp ' + Number(cell.getValue() || 0).toLocaleString('id-ID')
+                },
+                { title: 'Stok', field: 'stock', width: 100 },
+                {
+                    title: 'Aksi',
+                    field: 'id',
+                    width: 140,
+                    headerSort: false,
+                    formatter: function(cell) {
+                        const id = cell.getValue();
+                        const editUrl = "{{ url('products') }}/" + id + "/edit";
+                        return `
+                            <a href="${editUrl}" class="btn btn-success btn-sm me-1" title="Edit">
+                                <i class="bi bi-pencil-square"></i>
+                            </a>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteProduct(${id})" title="Hapus">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        `;
+                    }
+                }
+            ]
+        });
+
+        table.on('renderComplete', () => {
+            document.querySelectorAll('#table-pagination button').forEach(btn => {
+                btn.classList.add('btn', 'btn-sm', 'btn-outline-secondary');
+            });
+        });
+
+        document.getElementById('table-filter').addEventListener('input', (e) => {
+            const val = e.target.value;
+            if (val) {
+                table.setFilter('name', 'like', val);
+            } else {
+                table.clearFilter();
+            }
+        });
+
+        document.getElementById('export-csv').addEventListener('click', () => {
+            table.download('csv', 'products.csv');
+        });
+
+        document.getElementById('export-json').addEventListener('click', () => {
+            table.download('json', 'products.json');
+        });
+
+        document.getElementById('print-table').addEventListener('click', () => {
+            table.print(false, true);
+        });
+    });
+</script>
+@endpush

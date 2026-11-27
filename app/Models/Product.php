@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
-use illuminate\Database\Eloquent\Factories\HasFactory;
-use illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
-class product extends Model
+class Product extends Model
 {
     use HasFactory;
 
@@ -14,6 +14,6 @@ class product extends Model
         'name',
         'description',
         'price',
-        'stok',
+        'stock',
     ];
 }
